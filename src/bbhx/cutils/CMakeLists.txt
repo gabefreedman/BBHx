@@ -442,14 +442,6 @@ if(BBHX_WITH_CPU)
     bbhx_cpu_interp PUBLIC FILE_SET HEADERS FILES constants.h global.h
                   Interpolate.hh)
 
-  # interp needs to link against LAPACKE. USe the following method to detect
-  # it and obtain ${BBHX_LAPACKE_LIBS}. In case of failure, it will stop the
-  # processing execution.
-  bbhx_get_lapacke()
-  # Now, link against ${BBHX_LAPACKE_LIBS} to link against liblapacke.so and
-  # include lapacke.h
-  target_link_libraries(bbhx_cpu_interp LINK_PUBLIC ${BBHX_LAPACKE_LIBS}
-                        ${BBHX_LAPACKE_EXTRA_LIBS})
 
 endif()
 
@@ -495,14 +487,6 @@ if(BBHX_WITH_CPU)
   target_sources(bbhx_cpu_likelihood PUBLIC FILE_SET HEADERS FILES
                                         constants.h global.h Likelihood.hh)
 
-  # likelihood needs to link against LAPACKE. USe the following method to detect
-  # it and obtain ${BBHX_LAPACKE_LIBS}. In case of failure, it will stop the
-  # processing execution.
-  bbhx_get_lapacke()
-  # Now, link against ${BBHX_LAPACKE_LIBS} to link against liblapacke.so and
-  # include lapacke.h
-  target_link_libraries(bbhx_cpu_likelihood LINK_PUBLIC ${BBHX_LAPACKE_LIBS}
-                        ${BBHX_LAPACKE_EXTRA_LIBS})
 endif()
 
 # III. Declare the GPU backend
@@ -529,6 +513,14 @@ execute_process(
 
 execute_process(
   COMMAND "${PYTHON_EXECUTABLE}" -c "if True:
+    import gpubackendtools
+    _tmp = gpubackendtools.__file__
+    print(_tmp.split('/__init__.py')[0])"
+  OUTPUT_VARIABLE GBTTOOLS_DIR
+  OUTPUT_STRIP_TRAILING_WHITESPACE)
+
+execute_process(
+  COMMAND "${PYTHON_EXECUTABLE}" -c "if True:
     import lisatools
     print(lisatools._version.version)"
   OUTPUT_VARIABLE LISATOOLS_VERSION
@@ -540,8 +532,8 @@ message(STATUS "LISATOOLS Source files: ${MY_FILES}")
 message(STATUS "LISATOOLS version: ${LISATOOLS_VERSION}")
 
 
-set(FILES_TO_COPY 
-  "${LISATOOLS_DIR}/cutils/global.hpp"
+set(FILES_TO_COPY
+  "${GBTTOOLS_DIR}/cutils/gbt_global.h"
   "${LISATOOLS_DIR}/cutils/Detector.hpp"
   "${LISATOOLS_DIR}/cutils/Detector.cu"
 )
@@ -593,7 +585,7 @@ if(BBHX_WITH_CPU)
   apply_cpu_backend_common_options(response)
 
   target_sources(bbhx_cpu_response PUBLIC FILE_SET HEADERS FILES
-                                        global.hpp Detector.hpp constants.h global.h Response.hh)
+                                        gbt_global.h Detector.hpp constants.h global.h Response.hh)
 
 endif()
 
@@ -602,7 +594,7 @@ if(BBHX_WITH_GPU)
   python_add_library(bbhx_gpu_response MODULE WITH_SOABI Detector.cu lisaresponse.cxx Response.cu)
   apply_gpu_backend_common_options(response)
   target_sources(bbhx_gpu_response PUBLIC FILE_SET HEADERS FILES
-                                       global.hpp Detector.hpp constants.h global.h Response.hh)
+                                       gbt_global.h Detector.hpp constants.h global.h Response.hh)
 
   set_property(TARGET bbhx_gpu_response PROPERTY CUDA_ARCHITECTURES ${BBHX_CUDA_ARCH})
   set_property(TARGET bbhx_gpu_response PROPERTY CUDA_SEPARABLE_COMPILATION ON)
@@ -617,7 +609,7 @@ endif()
 # IV. Remove downloaded files. 
 file(REMOVE "./src/bbhx/cutils/Detector.cu")
 file(REMOVE "./src/bbhx/cutils/Detector.hpp")
-file(REMOVE "./src/bbhx/cutils/global.hpp")
+file(REMOVE "./src/bbhx/cutils/gbt_global.h")
 
 
 
