@@ -532,20 +532,6 @@ message(STATUS "LISATOOLS Source files: ${MY_FILES}")
 message(STATUS "LISATOOLS version: ${LISATOOLS_VERSION}")
 
 
-set(FILES_TO_COPY
-  "${GBTTOOLS_DIR}/cutils/gbt_global.h"
-  "${LISATOOLS_DIR}/cutils/Detector.hpp"
-  "${LISATOOLS_DIR}/cutils/Detector.cu"
-)
-
-foreach(FILE_TO_COPY IN LISTS FILES_TO_COPY)
-  get_filename_component(NEW_FILE "${FILE_TO_COPY}" NAME)
-  file(COPY_FILE "${FILE_TO_COPY}" "${CMAKE_CURRENT_SOURCE_DIR}/${NEW_FILE}"
-     RESULT copy_result)
-  if(NOT copy_result EQUAL 0)
-      message(FATAL_ERROR "Failed to copy file: ${copy_result} (${FILE_TO_COPY})")
-  endif()
-endforeach()
 
 
 # ----------------
@@ -606,10 +592,6 @@ if(BBHX_WITH_GPU)
 
 endif()
 
-# IV. Remove downloaded files. 
-file(REMOVE "./src/bbhx/cutils/Detector.cu")
-file(REMOVE "./src/bbhx/cutils/Detector.hpp")
-file(REMOVE "./src/bbhx/cutils/gbt_global.h")
 
 
 
