@@ -5,7 +5,17 @@
 #ifdef __CUDACC__
 #include "cusparse_v2.h"
 #else
-#include "lapacke.h"
+// Inline Thomas algorithm replacing LAPACKE_dgtsv for tridiagonal solve.
+static inline void dgtsv_thomas(int n, double* dl, double* d, double* du, double* b) {
+    for (int i = 1; i < n; i++) {
+        double w = dl[i-1] / d[i-1];
+        d[i] -= w * du[i-1];
+        b[i] -= w * b[i-1];
+    }
+    b[n-1] /= d[n-1];
+    for (int i = n-2; i >= 0; i--)
+        b[i] = (b[i] - du[i] * b[i+1]) / d[i];
+}
 #endif
 
 #define NUM_THREADS_INTERPOLATE 256
@@ -233,7 +243,7 @@ void interpolate_kern(int m, int n, double *a, double *b, double *c, double *d_i
        j < n;
        j += 1)
   {
-    int info = LAPACKE_dgtsv(LAPACK_COL_MAJOR, m, 1, &a[j * m + 1], &b[j * m], &c[j * m], &d_in[j * m], m);
+    dgtsv_thomas(m, &a[j * m + 1], &b[j * m], &c[j * m], &d_in[j * m]);
     // if (info != m) printf("lapack info check: %d\n", info);
   }
 
